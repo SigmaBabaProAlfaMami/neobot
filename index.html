@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRC Server v1.0</title>
+    <style>
+        body { background: #0f0f13; color: white; font-family: sans-serif; display: flex; justify-content: center; padding: 50px; }
+        .container { width: 800px; background: #1a1a24; padding: 30px; border-radius: 12px; border: 1px solid #2d3748; }
+        input { background: #0f0f13; border: 1px solid #2d3748; color: white; padding: 10px; width: 70%; border-radius: 6px; }
+        button { background: #3b82f6; color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 6px; }
+        button:hover { background: #2563eb; }
+        table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        th, td { padding: 10px; border-bottom: 1px solid #2d3748; text-align: left; }
+        .ai-box { background: rgba(139, 92, 246, 0.1); padding: 15px; margin-top: 20px; border-radius: 8px; border: 1px solid #8b5cf6; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 style="color: #3b82f6;">🤖 FRC Server Edition</h2>
+        <div>
+            <input type="text" id="teamInput" placeholder="Takım No (Örn: 254)">
+            <button onclick="analizEt()">Analiz Et</button>
+        </div>
+
+        <div id="results" style="display:none; margin-top:20px;">
+            <h3 id="teamName"></h3>
+            <table>
+                <thead><tr><th>Event</th><th>Rank</th><th>EPA (Takım/Ort)</th></tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+            
+            <h4>🏆 Ödüller</h4>
+            <div id="awardsDiv"></div>
+
+            <h4>🧠 Yapay Zeka Yorumu</h4>
+            <div id="aiRes" class="ai-box"></div>
+        </div>
+    </div>
+
+    <script>
+        async function analizEt() {
+            const team = document.getElementById('teamInput').value;
+            if(!team) return;
+            
+            document.getElementById('aiRes').innerText = "Yükleniyor...";
+            document.getElementById('results').style.display = 'block';
+
+            const res = await fetch('/api/analyze', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({team: team})
+            });
+            const data = await res.json();
+
+            if(data.error) { alert(data.error); return; }
+
+            document.getElementById('teamName').innerText = data.nickname;
+            
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = "";
+            data.table.forEach(row => {
+                tbody.innerHTML += `<tr><td>${row.event}</td><td>${row.rank}</td><td>${row.epa}</td></tr>`;
+            });
+
+            document.getElementById('awardsDiv').innerHTML = data.awards.length ? data.awards.join('<br>') : "Ödül Yok";
+            document.getElementById('aiRes').innerText = data.ai_analysis;
+        }
+    </script>
+</body>
+</html>
